@@ -1,97 +1,132 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# 🔐 EmpireBook — Application Biométrique React Native
 
-# Getting Started
+Application mobile premium avec authentification biométrique (empreinte digitale & Face ID).
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## 📁 Architecture du projet
 
-## Step 1: Start Metro
+```
+Empirebook/
+├── App.tsx                          # Point d'entrée — state machine (splash→login→home)
+├── src/
+│   ├── screens/
+│   │   ├── SplashScreen.tsx         # Écran de démarrage animé
+│   │   ├── LoginScreen.tsx          # Authentification biométrique
+│   │   └── HomeScreen.tsx           # Dashboard post-connexion
+│   ├── services/
+│   │   └── BiometricService.ts      # Logique biométrique (react-native-biometrics)
+│   ├── hooks/
+│   │   └── useBiometric.ts          # Hook personnalisé biométrie
+│   ├── storage/
+│   │   └── AuthStorage.ts           # Persistance AsyncStorage
+│   └── utils/
+│       └── theme.ts                 # Design system (couleurs, typo, espacement)
+├── android/
+│   └── app/src/main/
+│       └── AndroidManifest.xml      # Permissions USE_BIOMETRIC + USE_FINGERPRINT
+└── ios/
+    └── BiometricApp/Info.plist      # NSFaceIDUsageDescription requis iOS
+```
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+## 📦 Dépendances
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+```json
+{
+  "react-native-biometrics": "^3.0.1",
+  "react-native-safe-area-context": "^5.5.2",
+  "@react-native-async-storage/async-storage": "^2.x"
+}
+```
 
-```sh
-# Using npm
+## 🚀 Installation
+
+```bash
+# 1. Cloner / se placer dans le dossier
+cd c:\Users\teemm\reacte_projets\Empirebook
+
+# 2. Installer les dépendances
+npm install
+
+# 3. Android — lancer le Metro bundler
 npm start
 
-# OR using Yarn
-yarn start
-```
-
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
+# 4. Android — lancer sur émulateur/appareil
 npm run android
-
-# OR using Yarn
-yarn android
 ```
 
-### iOS
+## ⚙️ Configuration Android
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
+**android/app/src/main/AndroidManifest.xml** — Permissions déjà ajoutées :
+```xml
+<uses-permission android:name="android.permission.USE_BIOMETRIC" />
+<uses-permission android:name="android.permission.USE_FINGERPRINT" />
 ```
 
-Then, and every time you update your native dependencies, run:
+## ⚙️ Configuration iOS
 
-```sh
-bundle exec pod install
+Ajouter dans **ios/Empirebook/Info.plist** :
+```xml
+<key>NSFaceIDUsageDescription</key>
+<string>EmpireBook utilise Face ID pour sécuriser votre connexion</string>
 ```
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
+Puis :
+```bash
+cd ios && pod install && cd ..
 npm run ios
-
-# OR using Yarn
-yarn ios
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+## 🎨 Design System
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+| Token | Valeur |
+|-------|--------|
+| `Colors.primary` | `#6C63FF` (violet) |
+| `Colors.secondary` | `#00D4AA` (turquoise) |
+| `Colors.background` | `#0A0A0F` (noir profond) |
+| `Colors.card` | `#1E1E2E` (surface) |
+| `Colors.error` | `#FF4D6D` (rouge) |
+| `Colors.success` | `#00D4AA` (vert) |
 
-## Step 3: Modify your app
+## 🔒 Flux d'authentification
 
-Now that you have successfully run the app, let's make changes!
+```
+App démarre
+    ↓
+SplashScreen (2.5s + animations)
+    ↓
+LoginScreen → BiometricService.checkAvailability()
+    ├── Disponible → Affiche bouton biométrique
+    │       ↓
+    │   Utilisateur appuie → BiometricService.authenticate()
+    │       ├── Succès → AuthStorage.setAuthenticated(true) → HomeScreen
+    │       └── Échec  → Animation shake + message erreur
+    └── Indisponible → Message informatif
+```
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+## 🐛 Erreurs fréquentes
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+| Erreur | Solution |
+|--------|----------|
+| `BiometricError: No biometrics` | Configurer empreinte sur l'appareil |
+| `USE_BIOMETRIC permission denied` | Vérifier AndroidManifest.xml |
+| `Invariant Violation: TurboModuleRegistry` | Rebuild Android `./gradlew clean` |
+| `AsyncStorage not found` | `npm install @react-native-async-storage/async-storage` |
+| Face ID ne s'affiche pas iOS | Ajouter `NSFaceIDUsageDescription` dans Info.plist |
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+## 🏗️ Build Production Android
 
-## Congratulations! :tada:
+```bash
+cd android
+./gradlew assembleRelease
+# APK → android/app/build/outputs/apk/release/app-release.apk
+```
 
-You've successfully run and modified your React Native App. :partying_face:
+## ✨ Améliorations futures
 
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+- [ ] Navigation avec React Navigation (Stack + Tab)
+- [ ] Authentification PIN de secours
+- [ ] Biometric key pair (clé cryptographique)
+- [ ] Mode multi-utilisateur
+- [ ] Notifications push
+- [ ] Intégration Supabase / Firebase
+- [ ] Tests unitaires Jest
+- [ ] CI/CD GitHub Actions
